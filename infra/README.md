@@ -48,6 +48,11 @@ Postgres runs on the same box (`127.0.0.1:5432`); `DB_*` in `.env`. Mail goes ou
 
 ## Deploy
 
+> **One-time step before first deploying the Sentry removal:** if `LOG_STACK` in the server
+> `.env` includes `sentry_logs`, remove that entry (e.g. `daily,sentry_logs` becomes `daily`);
+> the channel no longer exists, and the deploy script does not edit `.env`. After deploying,
+> delete the `SENTRY_*` variables from the same file.
+
 1. Push to `master` → `deploy` job in `.github/workflows/ci.yml` (after `checks`, environment
    `production`) calls the Forge deploy-trigger URL (secret `FORGE_DEPLOY_URL`).
 2. `forge_deploy.sh`: `$CREATE_RELEASE()`, strip the token from the remote URL, fix
