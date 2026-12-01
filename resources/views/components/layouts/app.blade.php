@@ -99,6 +99,6 @@
             </a>
         </nav>
 
-        @fluxScripts
+        @fluxScripts(['nonce' => Vite::cspNonce()])
     </body>
 </html>

@@ -13,4 +13,4 @@
 <meta name="apple-mobile-web-app-title" content="{{ config('app.name') }}">
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
-@fluxAppearance
+@fluxAppearance(['nonce' => Vite::cspNonce()])
