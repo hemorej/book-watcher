@@ -11,6 +11,11 @@ class SentryScrubber
     {
         foreach ($event->getExceptions() as $exception) {
             $exception->setValue(self::scrub($exception->getValue()));
+
+            // Stack frames can carry function arguments.
+            foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
+                $frame->setVars([]);
+            }
         }
 
         return $event;
