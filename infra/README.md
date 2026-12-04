@@ -13,7 +13,7 @@ everything specific to this app. Facts as of 2026-10-23.
 | Site root | `/home/forge/imprint.jerome-arfouche.ca/current/` → `releases/<id>/`, 4 releases kept (Forge setting); web root is `current/public` |
 | Forge site id | `3265168` |
 | Queue | `database` driver, one worker under supervisor (`worker-1061143`). Sessions and cache are also `database` |
-| Scheduler | none — no `Schedule::` entries in `routes/console.php` and no crontab on the box |
+| Scheduler | queue heartbeat every 5 minutes (`routes/console.php`); needs the Forge *Scheduler* entry below |
 | TLS | Let's Encrypt via Forge, renewed Sun 05:32 (`/root/.letsencrypt-renew/3563259`) |
 | Runs as | `forge` |
 
@@ -48,10 +48,12 @@ Postgres runs on the same box (`127.0.0.1:5432`); `DB_*` in `.env`. Mail goes ou
 
 ## Deploy
 
-> **One-time step before first deploying the Sentry removal:** if `LOG_STACK` in the server
-> `.env` includes `sentry_logs`, remove that entry (e.g. `daily,sentry_logs` becomes `daily`);
-> the channel no longer exists, and the deploy script does not edit `.env`. After deploying,
-> delete the `SENTRY_*` variables from the same file.
+> **To turn on monitoring:**
+> 1. Add `SENTRY_DSN` and `BETTERSTACK_QUEUE_HEARTBEAT_URL` to the server `.env`, then redeploy
+>    (config is cached at deploy time).
+> 2. In Forge's *Scheduler*, run `php8.5 /home/forge/imprint.jerome-arfouche.ca/current/artisan schedule:run`
+>    every minute as `forge`.
+> 3. In Better Stack, set the heartbeat period to 5 minutes with a few minutes of grace.
 
 1. Push to `master` → `deploy` job in `.github/workflows/ci.yml` (after `checks`, environment
    `production`) calls the Forge deploy-trigger URL (secret `FORGE_DEPLOY_URL`).
