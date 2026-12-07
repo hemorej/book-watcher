@@ -1,0 +1,3 @@
+# The `forge` user's crontab entry for imprint (add with `crontab -e` as forge; keep the other lines).
+# Laravel's scheduler: the queue heartbeat every five minutes (routes/console.php).
+* * * * * php8.5 /home/forge/imprint/current/artisan schedule:run >/dev/null 2>&1
