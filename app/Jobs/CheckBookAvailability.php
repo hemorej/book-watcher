@@ -74,6 +74,13 @@ class CheckBookAvailability implements ShouldQueue
         $this->book->last_checked_at = now();
         $this->book->save();
 
+        Log::info('book_availability.check_completed', [
+            'book_id' => $this->book->id,
+            'status' => $newStatus->value,
+            'changed' => $newStatus !== $previousStatus,
+            'found_at' => $foundAtSource,
+        ]);
+
         if ($newStatus !== $previousStatus) {
             Log::info('book_availability.status_changed', [
                 'book_id' => $this->book->id,

@@ -13,7 +13,7 @@ everything specific to this app. Facts as of 2026-10-23.
 | Site root | `/home/forge/imprint/current/` → `releases/<id>/`, 4 releases kept; web root is `current/public` |
 | Queue | `database` driver, one worker under supervisor (`worker-1061143`). Sessions and cache are also `database` |
 | Scheduler | queue heartbeat every 5 minutes (`routes/console.php`); run by the `forge` crontab (`crontab`) |
-| TLS | Let's Encrypt via Forge, renewed Sun 05:32 (`/root/.letsencrypt-renew/3563259`) — moves to certbot in the next step |
+| TLS | Let's Encrypt via certbot (webroot `/home/forge/.letsencrypt`), renewed by `certbot.timer`; certificate in `/etc/letsencrypt/live/imprint.jerome-arfouche.ca/` |
 | Runs as | `forge` |
 
 ## Files here
@@ -25,7 +25,6 @@ everything specific to this app. Facts as of 2026-10-23.
 | `nginx.conf` | The vhost (`/etc/nginx/sites-available/imprint.jerome-arfouche.ca`) | By hand; `./snapshot.sh` flags drift |
 | `supervisord.conf` | The queue worker (`/etc/supervisor/conf.d/worker-1061143.conf`) | By hand (`supervisorctl reread && update`); `./snapshot.sh` flags drift |
 | `postgres.sql` | One-time role/database grants for `imprintdb`/`imprintuser` (run as `postgres`) | By hand |
-| `forge-conf/` | Forge-generated includes, read-only reference. `site.conf` holds the PHP location (`fastcgi_pass` + `forge_fastcgi_defaults`), headers, error log and the `.`-file deny rule | Refreshed by `./snapshot.sh` — except `before/ssl_redirect.conf`, hand-edited to `include snippets/http-redirect.conf` (bot rules before the 80 → 443 redirect), so it is a `check` file: Forge may regenerate it, re-apply if `./snapshot.sh` shows DRIFT |
 | `env.example` | Names of the variables in the server-side `.env` | — |
 | `manifest`, `snapshot.sh` | What to compare with the server, and the script | `./snapshot.sh` |
 
@@ -64,13 +63,18 @@ the CI workflow on `master` (Actions → CI → Run workflow). Flux credentials 
 
 ## nginx
 
-`nginx.conf` includes Forge's `forge-conf/3265168/{before,after}/*` at its ends and
-`forge-conf/3265168/site.conf` inside the server block; shared pieces come from `~/Code/util/infra/nginx/`
-(`snippets/bot-mitigation.conf`, the `imprint_api` zone — commented out). Gzip and long-lived caching for the
-Vite `/build/` directory are set in the vhost.
+`nginx.conf` is self-contained (no Forge includes): the PHP location (`fastcgi_pass` to php8.5-fpm, the droplet's
+`fastcgi_params` and `forge_fastcgi_defaults`), headers, and gzip and long-lived caching for the Vite `/build/`
+directory. Shared pieces come from `~/Code/util/infra/nginx/` (`snippets/bot-mitigation.conf`,
+`snippets/http-redirect.conf`, the `imprint_api` zone — commented out). The error log keeps its old name,
+`/var/log/nginx/3265168-error.log`, for Vector and logrotate.
 
-## Leaving Forge — what is left
+## TLS (certbot)
 
-- **vhost includes** — inline `forge-conf/3265168/site.conf` and the redirects, drop the `# FORGE …` lines.
-- **TLS** — Forge-managed `ssl_certificate` paths (`/etc/nginx/ssl/domains/1765309/<cert-id>/`), rewritten on every
-  renewal; keep `/.well-known/acme-challenge/` served from `/home/forge/.letsencrypt/`.
+```bash
+certbot certonly --webroot -w /home/forge/.letsencrypt \
+  -d imprint.jerome-arfouche.ca -d www.imprint.jerome-arfouche.ca --deploy-hook 'systemctl reload nginx'
+certbot renew --dry-run --cert-name imprint.jerome-arfouche.ca
+```
+
+HSTS is on droplet-wide, so an expired certificate locks visitors out: watch the dry run and an SSL-expiry monitor.

@@ -136,12 +136,14 @@ new #[Layout('components.layouts.app', params: ['title' => 'Watch List'])] class
 
             if ($url && auth()->user()->books()->where('url', $url)->exists()) continue;
 
-            auth()->user()->books()->create([
+            $book = auth()->user()->books()->create([
                 'author' => $author,
                 'title'  => $title,
                 'url'    => $url,
                 'status' => BookStatus::Unsure,
             ]);
+
+            Log::info('books.added', ['book_id' => $book->id, 'title' => $book->title]);
         }
 
         $this->rows = [['author' => '', 'title' => '', 'url' => '']];
