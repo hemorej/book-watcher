@@ -3,6 +3,7 @@
 use App\Models\LibraryBook;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -135,7 +136,7 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
         $isbn = trim($this->vol['isbn'] ?? '');
         $acquiredAt = trim($this->vol['acquired_at'] ?? '');
 
-        auth()->user()->libraryBooks()->create([
+        $volume = auth()->user()->libraryBooks()->create([
             'author' => $author,
             'title' => $title ?: 'Untitled',
             'publisher' => trim($this->vol['publisher'] ?? '') ?: 'Unknown publisher',
@@ -147,6 +148,8 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
                 ? Carbon::createFromFormat(self::ACQUIRED_AT_FORMAT, $acquiredAt)
                 : now(),
         ]);
+
+        Log::info('library.volume_added', ['library_book_id' => $volume->id, 'title' => $volume->title]);
 
         $this->resetVol();
         $this->dispatch('close-add-volume-modal');
