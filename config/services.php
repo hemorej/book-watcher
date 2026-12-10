@@ -47,9 +47,9 @@ return [
         'key' => env('GOOGLE_BOOKS_API_KEY'),
     ],
 
-    'betterstack' => [
+    'heartbeat' => [
         // Optional; the queue heartbeat is skipped when unset.
-        'queue_heartbeat_url' => env('BETTERSTACK_QUEUE_HEARTBEAT_URL'),
+        'queue_url' => env('QUEUE_HEARTBEAT_URL'),
     ],
 
 ];

@@ -42,8 +42,7 @@ everything specific to this app. Facts as of 2026-10-23.
     public/fonts   -> /mnt/data-volume/imprintfonts
 ```
 
-Postgres runs on the same box (`127.0.0.1:5432`). Mail goes out through Mailgun. Vector reads
-`storage/logs` through an ACL (`util/infra/services.md`); a new directory needs it again.
+Postgres runs on the same box (`127.0.0.1:5432`). Mail goes out through Mailgun.
 
 Change a secret with `doctl secrets set imprint --region tor1 --value KEY=value` (never `update --replace`), then run
 the CI workflow on `master` (Actions → CI → Run workflow). Flux credentials are build-time only: `FLUX_USERNAME` and
@@ -67,7 +66,7 @@ the CI workflow on `master` (Actions → CI → Run workflow). Flux credentials 
 `fastcgi_params` and `forge_fastcgi_defaults`), headers, and gzip and long-lived caching for the Vite `/build/`
 directory. Shared pieces come from `~/Code/util/infra/nginx/` (`snippets/bot-mitigation.conf`,
 `snippets/http-redirect.conf`, the `imprint_api` zone — commented out). The error log keeps its old name,
-`/var/log/nginx/3265168-error.log`, for Vector and logrotate.
+`/var/log/nginx/3265168-error.log`, for logrotate.
 
 ## TLS (certbot)
 
