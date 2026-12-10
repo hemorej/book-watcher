@@ -5,10 +5,7 @@ allowBuilds:
 # publish/compromised maintainer token has a window to be caught and
 # yanked before it ever lands in a local install or CI run.
 minimumReleaseAge: 4320
-# axios 1.22.0: security fix (CVE-2026-144616), published 2026-12-02 with npm
-# provenance. Safe to remove after 2026-12-05 19:10 UTC.
 minimumReleaseAgeExclude:
   # form-data 4.0.7: security fix (CVE-2026-12143), published 2026-12-08.
   # Safe to remove after 2026-12-11 05:23 UTC.
   - form-data@4.0.7
-  - axios@1.22.0
