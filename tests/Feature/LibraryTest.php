@@ -83,14 +83,14 @@ test('adding a volume records the isbn and acquired date', function () {
     Volt::test('library.index')
         ->set('vol.author', 'Alec Soth')
         ->set('vol.title', 'Sleeping by the Mississippi')
-        ->set('vol.isbn', '978-1-59711-131-9')
+        ->set('vol.isbn', '978-1-59711-131-7')
         ->set('vol.acquired_at', 'Jan 05 2025')
         ->call('saveVolume')
         ->assertHasNoErrors();
 
     $volume = LibraryBook::sole();
 
-    expect($volume->isbn)->toBe('978-1-59711-131-9')
+    expect($volume->isbn)->toBe('9781597111317')
         ->and($volume->acquired_at->format('M d Y'))->toBe('Jan 05 2025');
 });
 
@@ -140,13 +140,13 @@ test('an inline edit can set the isbn and acquired date, and rejects a malformed
 
     Volt::test('library.index')
         ->call('startEdit', $volume->id)
-        ->set('editRow.isbn', '978-1-59711-131-9')
+        ->set('editRow.isbn', '1-59711-131-7')
         ->set('editRow.acquired_at', 'Jan 05 2025')
         ->call('saveEdit')
         ->assertSet('editingId', null);
 
     expect($volume->fresh())
-        ->isbn->toBe('978-1-59711-131-9')
+        ->isbn->toBe('9781597111317')
         ->and($volume->fresh()->acquired_at->format('M d Y'))->toBe('Jan 05 2025');
 
     Volt::test('library.index')
@@ -219,4 +219,45 @@ test('an added volume belongs to the signed-in user', function () {
     Volt::test('library.index')->set('vol.title', 'Record')->call('saveVolume');
 
     expect(LibraryBook::sole()->user_id)->toBe($user->id);
+});
+
+test('adding a volume rejects an isbn with a wrong check digit or one already owned', function (string $isbn) {
+    $this->actingAs($user = User::factory()->create());
+    LibraryBook::factory()->for($user)->create(['isbn' => '9781597111317']);
+
+    Volt::test('library.index')
+        ->set('vol.title', 'Record')
+        ->set('vol.isbn', $isbn)
+        ->call('saveVolume')
+        ->assertHasErrors('vol.isbn')
+        ->assertNotDispatched('close-add-volume-modal');
+
+    expect(LibraryBook::count())->toBe(1);
+})->with(['978-1-59711-131-9', '978-1-59711-131-7', '1-59711-131-7']);
+
+test('an inline edit cannot take the isbn of another owned volume', function () {
+    $this->actingAs($user = User::factory()->create());
+    LibraryBook::factory()->for($user)->create(['isbn' => '9781597111317']);
+    $volume = LibraryBook::factory()->for($user)->create(['isbn' => null]);
+
+    Volt::test('library.index')
+        ->call('startEdit', $volume->id)
+        ->set('editRow.isbn', '978-1-59711-131-7')
+        ->call('saveEdit')
+        ->assertHasErrors('editRow.isbn');
+
+    expect($volume->fresh()->isbn)->toBeNull();
+});
+
+test('an older unvalidated isbn does not block editing other fields', function () {
+    $this->actingAs($user = User::factory()->create());
+    $volume = LibraryBook::factory()->for($user)->create(['isbn' => '123-456']);
+
+    Volt::test('library.index')
+        ->call('startEdit', $volume->id)
+        ->set('editRow.title', 'Retitled')
+        ->call('saveEdit')
+        ->assertHasNoErrors();
+
+    expect($volume->fresh())->title->toBe('Retitled')->isbn->toBe('123-456');
 });

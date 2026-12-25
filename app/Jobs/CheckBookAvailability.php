@@ -27,6 +27,12 @@ class CheckBookAvailability implements ShouldQueue
     /** Max queue attempts before the job is marked failed. */
     public int $tries = 3;
 
+    /**
+     * Seconds allowed per attempt. The publisher page and secondary sources can
+     * make six requests of 15s each. Keep below the queue's retry_after.
+     */
+    public int $timeout = 150;
+
     public function __construct(public readonly Book $book) {}
 
     /**
@@ -95,7 +101,16 @@ class CheckBookAvailability implements ShouldQueue
 
         // notification_recipient is set via the NOTIFICATION_RECIPIENT env variable
         if ($becameAvailable && $recipient = config('app.notification_recipient')) {
-            Mail::to($recipient)->send(new BookAvailable($this->book));
+            try {
+                Mail::to($recipient)->send(new BookAvailable($this->book));
+            } catch (\Throwable $e) {
+                // Undo the transition so a retry or the next sweep notifies again.
+                $this->book->status = $previousStatus;
+                $this->book->save();
+
+                throw $e;
+            }
+
             Log::info('book_availability.notification_sent', ['book_id' => $this->book->id, 'recipient' => $recipient]);
         }
     }
