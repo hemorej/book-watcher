@@ -26,7 +26,7 @@ For each finding, name the input or sequence of events that triggers it, the wro
 - `DefaultChecker` stays last; books with `override` set are never checked.
 - Email is sent only on a change into `Available`. Jobs retry: a retry must not send twice or lose a notification.
 - A secondary source changes the status only on a confident, in-stock match.
-- Outbound requests need timeouts. Parser changes need a test with representative page content.
+- Outbound requests need timeouts, and a job's worst-case total stays below its `$timeout`, which stays below the queue's `retry_after`. Parser changes need a test with representative page content.
 
 **Data, deploy and operations**
 - Migrations must be safe on existing PostgreSQL data and work with the old code: they run before the new release goes live, and a rollback doesn't undo them.
@@ -57,3 +57,6 @@ Each of these was fixed. Check that a change doesn't bring it back.
 - Books showed as available just because "pre-order" text was absent: require positive evidence for `Available`.
 - Statements such as `try` directly in Alpine attributes broke sort persistence: wrap them in a function.
 - The library's "newest" date fell back to the record's creation date: don't substitute timestamps for missing dates.
+- A hyphenated ISBN was too long for its column in production, and a repeated one hit the unique index: normalise with `App\Support\Isbn` and check duplicates before saving. SQLite tests don't enforce column lengths.
+- A failed "available" email was never retried because the status had already been saved: a failed send must leave the change detectable.
+- A check with slow sources could outlive the queue worker's default timeout: give such jobs a `$timeout` that covers their requests.

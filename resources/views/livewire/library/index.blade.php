@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\LibraryBook;
+use App\Support\Isbn;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -52,6 +53,30 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
             "$prefix.isbn.regex" => 'ISBN may only contain letters, numbers and dashes.',
             "$prefix.acquired_at.date_format" => 'Enter a date like "Jan 05 2025".',
         ];
+    }
+
+    /**
+     * The 13-digit form of a typed ISBN, which is what the column stores. Adds
+     * an error under $field and returns null when the ISBN is invalid or is
+     * already on another of the user's volumes.
+     */
+    protected function checkedIsbn(string $field, string $raw, ?int $ignoreId = null): ?string
+    {
+        $isbn = Isbn::normalize($raw);
+
+        if ($isbn === null) {
+            $this->addError($field, 'Enter a valid ISBN-10 or ISBN-13.');
+
+            return null;
+        }
+
+        if (auth()->user()->libraryBooks()->where('isbn', $isbn)->whereKeyNot($ignoreId ?? 0)->exists()) {
+            $this->addError($field, 'That ISBN is already in your library.');
+
+            return null;
+        }
+
+        return $isbn;
     }
 
     /** Client-typed search string; matches author, title or publisher. */
@@ -135,6 +160,10 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
         $year = trim((string) ($this->vol['year'] ?? ''));
         $isbn = trim($this->vol['isbn'] ?? '');
         $acquiredAt = trim($this->vol['acquired_at'] ?? '');
+
+        if ($isbn !== '' && ($isbn = $this->checkedIsbn('vol.isbn', $isbn)) === null) {
+            return;
+        }
 
         $volume = auth()->user()->libraryBooks()->create([
             'author' => $author,
@@ -233,6 +262,12 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
         $year = trim((string) ($this->editRow['year'] ?? ''));
         $isbn = trim($this->editRow['isbn'] ?? '');
         $acquiredAt = trim($this->editRow['acquired_at'] ?? '');
+
+        // An untouched value is kept as is, so an older entry doesn't block other edits.
+        if ($isbn !== '' && $isbn !== $volume->isbn
+            && ($isbn = $this->checkedIsbn('editRow.isbn', $isbn, $volume->id)) === null) {
+            return;
+        }
 
         $volume->update([
             'author' => $author,
@@ -496,7 +531,7 @@ new #[Layout('components.layouts.app', params: ['title' => 'Library'])] class ex
                 </div>
                 <div>
                     <label class="block font-semibold text-[12.5px] text-[#46433C] mb-[6px]">ISBN <span class="font-normal text-[#B0ACA2]">(optional)</span></label>
-                    <input wire:model="vol.isbn" wire:keydown.enter="saveVolume" @keydown.escape="showAddVolume = false" type="text" placeholder="978-3-86930-163-9" class="imprint-input-sm" />
+                    <input wire:model="vol.isbn" wire:keydown.enter="saveVolume" @keydown.escape="showAddVolume = false" type="text" placeholder="978-3-86930-163-1" class="imprint-input-sm" />
                     @error('vol.isbn') <p class="text-[12px] text-[#A23E28] mt-[7px]">{{ $message }}</p> @enderror
                 </div>
                 <div>
