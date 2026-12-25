@@ -23,3 +23,6 @@ yarn-error.log
 /.zed
 .DS_Store
 public/fonts/
+
+# Private Claude Code context; review guidance is in REVIEW.md
+/CLAUDE.md
